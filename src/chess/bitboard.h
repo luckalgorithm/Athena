@@ -1,12 +1,33 @@
 #pragma once
 
+#include <bit>
 #include <cstdint>
+#if defined(__AVX2__)
 #include <immintrin.h>
+#endif
 #include "chess.h"
 #include "constants.h"
 
 namespace athena
 {
+
+constexpr uint64_t extract_bits(uint64_t value, uint64_t mask) noexcept
+{
+    uint64_t result = 0;
+    uint64_t result_bit = 1;
+
+    while (mask)
+    {
+        const uint64_t mask_bit = mask & -mask;
+        if (value & mask_bit)
+            result |= result_bit;
+
+        mask &= mask - 1;
+        result_bit <<= 1;
+    }
+
+    return result;
+}
 
 class alignas(32) Bitboard
 {
@@ -333,7 +354,7 @@ inline consteval Bitboard stone_bitboard() noexcept
 template<>
 inline void Bitboard::shift<Offset::North>() noexcept
 {
-#if __AVX2__
+#if defined(__AVX2__)
     __m256i b     = _mm256_load_si256(reinterpret_cast<const __m256i*>(chunks_));
     __m256i left  = _mm256_slli_epi64(b, 16);
     __m256i carry = _mm256_srli_epi64(b, 48);
@@ -355,7 +376,7 @@ inline void Bitboard::shift<Offset::North>() noexcept
 template<>
 inline void Bitboard::shift<Offset::South>() noexcept
 {
-#if __AVX2__
+#if defined(__AVX2__)
     __m256i b     = _mm256_load_si256(reinterpret_cast<const __m256i*>(chunks_));
     __m256i right = _mm256_srli_epi64(b, 16);
     __m256i carry = _mm256_slli_epi64(b, 48);
@@ -377,28 +398,28 @@ inline void Bitboard::shift<Offset::South>() noexcept
 template<>
 inline void Bitboard::shift<Offset::East>() noexcept
 {
-#if __AVX2__
+#if defined(__AVX2__)
     __m256i b = _mm256_load_si256(reinterpret_cast<const __m256i*>(chunks_));
     _mm256_store_si256(reinterpret_cast<__m256i*>(chunks_), _mm256_slli_epi64(b,1));
 #else
-    chunks_[0] >>= 1;
-    chunks_[1] >>= 1;
-    chunks_[2] >>= 1;
-    chunks_[3] >>= 1;
+    chunks_[0] <<= 1;
+    chunks_[1] <<= 1;
+    chunks_[2] <<= 1;
+    chunks_[3] <<= 1;
 #endif
 }
 
 template<>
 inline void Bitboard::shift<Offset::West>() noexcept
 {
-#if __AVX2__
+#if defined(__AVX2__)
     __m256i b = _mm256_load_si256(reinterpret_cast<const __m256i*>(chunks_));
     _mm256_store_si256(reinterpret_cast<__m256i*>(chunks_), _mm256_srli_epi64(b,1));
 #else
-    chunks_[0] <<= 1;
-    chunks_[1] <<= 1;
-    chunks_[2] <<= 1;
-    chunks_[3] <<= 1;
+    chunks_[0] >>= 1;
+    chunks_[1] >>= 1;
+    chunks_[2] >>= 1;
+    chunks_[3] >>= 1;
 #endif
 }
 

@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.14)
 project(Athena LANGUAGES CXX)
 
 include(CheckIPOSupported)
+include(CheckCXXCompilerFlag)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,9 +26,32 @@ target_include_directories(athena_lib PUBLIC
 
 target_compile_options(athena_lib PRIVATE
     $<$<CONFIG:Release>:-O3>
-    $<$<CONFIG:Release>:-march=native>
-    -fconstexpr-ops-limit=1000000000
 )
+
+if(NOT CMAKE_OSX_ARCHITECTURES)
+    target_compile_options(athena_lib PRIVATE
+        $<$<CONFIG:Release>:-march=native>
+    )
+endif()
+
+check_cxx_compiler_flag(
+    "-fconstexpr-ops-limit=1000000000"
+    ATHENA_HAS_CONSTEXPR_OPS_LIMIT
+)
+check_cxx_compiler_flag(
+    "-fconstexpr-steps=1000000000"
+    ATHENA_HAS_CONSTEXPR_STEPS
+)
+if(ATHENA_HAS_CONSTEXPR_OPS_LIMIT)
+    target_compile_options(athena_lib PRIVATE
+        -fconstexpr-ops-limit=1000000000
+    )
+endif()
+if(ATHENA_HAS_CONSTEXPR_STEPS)
+    target_compile_options(athena_lib PRIVATE
+        -fconstexpr-steps=1000000000
+    )
+endif()
 
 check_ipo_supported(RESULT ipo_supported)
 if(ipo_supported)
