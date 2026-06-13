@@ -19,6 +19,29 @@ TEST(PerftTest, Modern) {
     EXPECT_EQ(perft.perft(pos, 4, GameSetup::Modern), 152050ULL);
 }
 
+TEST(PerftTest, MixedNoisyAndQuietMoves) {
+    Position pos;
+    pos.init(
+        "R-0,0,0,0-1,0,1,1-1,1,1,1-0,0,0,0-0-"
+        "x,x,x,yR,1,yB,yK,3,yR,x,x,x/"
+        "x,x,x,yP,yP,yP,yP,2,yP,yP,x,x,x/"
+        "x,x,x,yN,4,yP,1,yN,x,x,x/"
+        "bR,bP,5,yP,2,gP,2,gR/"
+        "bN,bP,10,gP,1/"
+        "bB,10,gN,gP,1/"
+        "1,bP,9,gP,1,gK/"
+        "bK,1,bP,9,gP,1/"
+        "yQ,bP,bP,8,gP,2/"
+        "7,bQ,2,gP,2,gN/"
+        "1,bP,10,gP,gR/"
+        "x,x,x,4,rP,3,x,x,x/"
+        "x,x,x,rP,rP,rP,2,rP,gB,rP,x,x,x/"
+        "x,x,x,rR,1,rB,1,rK,rB,rN,rR,x,x,x");
+
+    Perft perft;
+    EXPECT_EQ(perft.perft(pos, 1, GameSetup::Modern), 26ULL);
+}
+
 // From Terminator
 // ply=1, positions=20
 // ply=2, positions=395
