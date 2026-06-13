@@ -121,6 +121,7 @@ void CLI::execute()
         if (name == "stop"      ) handleStop();       else 
         if (name == "quit"      ) handleQuit();       else 
         if (name == "perft"     ) handlePerft();      else 
+        if (name == "divide"    ) handleDivide();     else
         if (name == "print"     ) handlePrint();      else
         if (name == "fen"       ) handleFen();        else
         if (name == "movegen"   ) handleMoveGen();    else
@@ -250,6 +251,23 @@ void CLI::handlePerft()
     perft.run(pos_, options, GameSetup::Modern);
     
     // std::cout << "perft completed" << std::endl;
+}
+
+void CLI::handleDivide()
+{
+    const int depth = std::stoi(std::string(tokens_[1]));
+    Perft perft;
+    uint64_t total = 0;
+
+    for (const auto& result :
+         perft.divide(pos_, depth, GameSetup::Modern))
+    {
+        std::cout << result.move.uci(true) << ": "
+                  << result.nodes << std::endl;
+        total += result.nodes;
+    }
+
+    std::cout << "total: " << total << std::endl;
 }
 
 void CLI::handlePrint()

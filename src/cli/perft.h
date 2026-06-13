@@ -7,6 +7,12 @@
 namespace athena
 {
 
+struct PerftResult
+{
+    Move move;
+    uint64_t nodes;
+};
+
 class Perft
 {
     public: 
@@ -30,6 +36,8 @@ class Perft
     std::vector<Record> records_;
 
     uint64_t perft(Position& pos, int depth, const GameSetup setup);
+    std::vector<PerftResult> divide(
+        Position& pos, int depth, const GameSetup setup);
     void printSimple() const;
     void printSplit() const;
     void printTabular() const;

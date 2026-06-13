@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdint>
 #include <iostream>
+#include <stdexcept>
 
 namespace athena
 {
@@ -34,37 +35,14 @@ void Perft::run(const Position& pos, const Options& options, const GameSetup set
 
     if (options_.split)
     {
-        Position x = pos;
-
-        uint64_t count = 0;
-
-        // x.movegen();
-        Move moves[MOVE_NB];
-        std::size_t n = 0;
-        n += generate_noisy_moves(x, moves + n, setup);
-        n += generate_quiet_moves(x, moves + n, setup);
-
-        for (std::size_t i = 0; i < n; ++i)
+        uint64_t total = 0;
+        for (const auto& result : divide(position, options_.depth, setup))
         {
-            Position x = pos;
-            x.makemove(moves[i], setup);
-            
-            if (x.inCheck(x.turn().prev()))
-            {
-                x.undomove(moves[i], setup);
-                continue;
-            }
-
-            uint64_t nodes = perft(x, options_.depth - 1, setup);
-            // records_[options_.depth].nodes += nodes;
-            // records_[options_.depth].delta += nodes;
-            count += nodes;
-
-            std::cout << moves[i].uci(true) << ": " << nodes << std::endl;
-
-            x.undomove(moves[i], setup);
+            std::cout << result.move.uci(true) << ": "
+                      << result.nodes << std::endl;
+            total += result.nodes;
         }
-        std::cout << "total: " << count <<std::endl;
+        std::cout << "total: " << total << std::endl;
         return;
     }
 
@@ -120,6 +98,34 @@ uint64_t Perft::perft(Position& pos, int depth, const GameSetup setup)
     }
 
     return nodes;
+}
+
+std::vector<PerftResult> Perft::divide(
+    Position& pos, int depth, const GameSetup setup)
+{
+    if (depth < 1)
+        throw std::invalid_argument("perft divide depth must be positive");
+
+    Move moves[MOVE_NB];
+    std::size_t n = 0;
+    n += generate_noisy_moves(pos, moves + n, setup);
+    n += generate_quiet_moves(pos, moves + n, setup);
+
+    std::vector<PerftResult> results;
+    results.reserve(n);
+
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const auto move = moves[i];
+        pos.makemove(move, setup);
+
+        if (!pos.inCheck(pos.turn().prev()))
+            results.push_back({move, perft(pos, depth - 1, setup)});
+
+        pos.undomove(move, setup);
+    }
+
+    return results;
 }
 
 // void perft(Position &pos, Record &rc, int depth, int maxDepth, bool full = false)

@@ -35,6 +35,7 @@ class CLI
 
     // Other commands
     void handlePerft();
+    void handleDivide();
     void handlePrint();
     void handleFen();
     void handleMoveGen();

@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <numeric>
 #include "constants.h"
 #include "fen.h"
 #include "perft.h"
@@ -40,6 +41,23 @@ TEST(PerftTest, MixedNoisyAndQuietMoves) {
 
     Perft perft;
     EXPECT_EQ(perft.perft(pos, 1, GameSetup::Modern), 26ULL);
+}
+
+TEST(PerftTest, DivideMatchesPerft) {
+    Position pos;
+    pos.init(STARTPOS);
+
+    Perft perft;
+    const auto results =
+        perft.divide(pos, 2, GameSetup::Modern);
+    const auto nodes = std::accumulate(
+        results.begin(), results.end(), uint64_t{0},
+        [](uint64_t total, const PerftResult& result) {
+            return total + result.nodes;
+        });
+
+    EXPECT_EQ(results.size(), 20ULL);
+    EXPECT_EQ(nodes, perft.perft(pos, 2, GameSetup::Modern));
 }
 
 // From Terminator
