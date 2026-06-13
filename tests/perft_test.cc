@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <numeric>
+#include <string>
 #include "constants.h"
 #include "fen.h"
 #include "perft.h"
@@ -58,6 +60,31 @@ TEST(PerftTest, DivideMatchesPerft) {
 
     EXPECT_EQ(results.size(), 20ULL);
     EXPECT_EQ(nodes, perft.perft(pos, 2, GameSetup::Modern));
+}
+
+TEST(PerftTest, FiltersMovesThatLeaveRoyalInCheck) {
+    Position pos;
+    pos.init(STARTPOS);
+
+    Perft perft;
+    const auto root = perft.divide(pos, 1, GameSetup::Modern);
+
+    const auto inspect_move = [&](const std::string& uci) {
+        const auto result = std::find_if(
+            root.begin(), root.end(),
+            [&](const PerftResult& entry) {
+                return entry.move.uci(true) == uci;
+            });
+
+        ASSERT_NE(result, root.end());
+
+        pos.makemove(result->move, GameSetup::Modern);
+        EXPECT_EQ(perft.perft(pos, 1, GameSetup::Modern), 18ULL);
+        pos.undomove(result->move, GameSetup::Modern);
+    };
+
+    inspect_move("g3g4");
+    inspect_move("g3g5");
 }
 
 // From Terminator
